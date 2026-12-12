@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DE→ES Industrial Import Landed Cost &amp; Margin Calculator</title>
+<style>
+:root{--bg:#F8FAFC;--bd:#E2E8F0;--ink:#0F172A;--ac:#1E40AF;--mu:#475569;--ok:#15803D;--wa:#B45309;--ko:#B91C1C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--bd);background:#fff}
+h1{font-size:17px;margin:0;font-weight:650}
+h2{font-size:13px;color:var(--ac);margin:0 0 10px;font-weight:650}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:16px;padding:16px 20px;max-width:1240px;margin:auto}
+.card{background:#fff;border:1px solid var(--bd);border-radius:4px;padding:14px;margin-bottom:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mu)}
+input,select,button{font:inherit;width:100%;padding:6px 8px;border:1px solid #CBD5E1;border-radius:3px;background:#fff;color:var(--ink);margin-top:3px}
+input{font-variant-numeric:tabular-nums}
+input.bad{border-color:var(--ko);background:#FEF2F2}
+select:disabled{opacity:.65;background:#F1F5F9;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button{width:auto;cursor:pointer;margin:0}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row select{width:auto;margin:0}
+#res{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--bd)}
+.kv b,td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.big b{font-size:18px}
+.note{font-size:12px;color:var(--mu);margin:8px 0 0}
+.warn{border-left:3px solid var(--wa);padding:8px 10px;background:#FFFBEB;font-size:12px;margin:0 0 14px}
+.err{border-left:3px solid var(--ko);padding:8px 10px;background:#FEF2F2;color:var(--ko);font-size:12px;margin:0 0 14px;display:none}
+.bar{display:grid;grid-template-columns:170px 1fr 56px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
+.bar em,.bar i{display:block;height:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar em{background:var(--bd)}.bar i{background:var(--ac);height:100%}
+.bar s{text-decoration:none;text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid var(--bd);padding:4px 6px;text-align:right}
+th{background:var(--bg);font-weight:600}
+.ok{color:var(--ok)}.wa{color:var(--wa)}.ko{color:var(--ko)}
+.po{display:none}
+@media(max-width:880px){main{grid-template-columns:1fr}#res{position:static;max-height:none}}
+@media print{
+@page{size:A4;margin:11mm}
+body{background:#fff;font-size:8.5pt}
+header{padding:0 0 6px;border:0}
+header .row,#inp,.err{display:none!important}
+main{display:block;padding:0;max-width:none}
+#res{position:static;max-height:none;overflow:visible}
+.card{border:0;padding:0;margin:0 0 6px}
+.po{display:block}
+#params{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.kv{padding:2px 0}.big b{font-size:11pt}h2{margin:6px 0 3px}th,td{padding:2px 4px}
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+input:disabled {
+  opacity: .65;
+  background: #F1F5F9;
+  cursor: not-allowed;
+}
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.bar {
+  grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) 64px;
+}
+.kv > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#params .kv b {
+  white-space: normal;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  main {
+    padding: 12px;
+  }
+  header {
+    padding: 12px;
+  }
+  .g {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar {
+    grid-template-columns: 110px minmax(0, 1fr) 58px;
+    gap: 5px;
+  }
+}
+@media print {
+  #storageNotice {
+    display: none !important;
+  }
+  .card {
+    break-inside: avoid;
+  }
+  #params .kv {
+    break-inside: avoid;
+  }
+  table {
+    break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+}
+</style>
+</head>
+<body>
+<header><h1 data-i="t"></h1>
+<div class="row"><select id="lang" aria-label="Idioma / Language"><option value="es">ES</option><option value="en">EN</option></select>
+<select id="preset" aria-label="Escenario de ejemplo / Example scenario"></select><button id="reset" data-i="reset"></button><button class="p" id="pdf" data-i="pdf"></button></div></header>
+<main>
+<section id="inp">
+<div class="err" id="errBox" role="alert"></div>
+<div class="card"><h2 data-i="s1"></h2><div class="g" id="f0"></div><p class="note" id="n0"></p></div>
+<div class="card"><h2 data-i="s2"></h2><div class="g" id="f1"></div></div>
+<div class="card"><h2 data-i="s3"></h2><div class="g" id="f2"></div><p class="note" id="n2"></p></div>
+<div class="card"><h2 data-i="s4"></h2><div class="g" id="f3"></div></div>
+</section>
+<section id="res">
+<p class="warn" data-i="disc"></p>
+<div class="card"><h2 data-i="r"></h2>
+<p class="po note"><span data-i="date"></span>: <span id="o_date"></span></p>
+<div class="kv"><span data-i="as"></span><b id="o_a"></b></div>
+<div class="kv big"><span data-i="lc"></span><b id="o_lc"></b></div>
+<div class="kv"><span data-i="pk"></span><b id="o_pk"></b></div>
+<div class="kv" id="kr"><span data-i="kd"></span><b id="o_k"></b></div>
+<div class="kv"><span data-i="be"></span><b id="o_be"></b></div>
+<div class="kv big"><span data-i="m"></span><b id="o_m"></b></div>
+<div class="kv"><span data-i="mp"></span><b id="o_mp"></b></div>
+<div class="kv"><span data-i="roi"></span><b id="o_roi"></b></div></div>
+<div class="card"><h2 data-i="st"></h2><div id="bars"></div></div>
+<div class="card"><h2 data-i="sen"></h2><div style="overflow-x:auto"><table id="sen"></table></div><p class="note" data-i="senn"></p></div>
+<div class="card po"><h2 data-i="par"></h2><div id="params"></div></div>
+</section>
+</main>
+<script>
+'use strict';
+const L={
+es:{t:'DE→ES Industrial Import · Landed Cost & Margin Calculator',s1:'Activo y régimen de IVA',s2:'Costes operativos en Alemania',s3:'Logística y destino',s4:'Objetivo comercial',price:'Precio en Alemania (€)',pmode:'Precio introducido como',o_netto:'Netto (sin MwSt.)',o_brutto:'Brutto (incl. 19 % MwSt.)',na_p25:'N/A (§25a UStG)',regime:'Régimen de IVA',o_A:'A · Entrega intracomunitaria exenta (ISP, NIF-IVA/VIES)',o_B:'B · Fianza 19 % MwSt. (Kaution) reembolsable',o_C:'C · Régimen de margen §25a UStG',verif:'Verificación técnica/documental (€)',insp:'Inspección UVV/TÜV/peritaje (€)',load:'Carga/grúa en origen (€)',ttype:'Tipo de transporte (referencia)',o_grp:'Grupaje',o_ftl:'Camión completo',o_tief:'Góndola / Tieflader',trans:'Transporte DE→ES (€)',insm:'Seguro de transporte',o_pct:'% sobre valor del activo',o_fix:'Importe fijo (€)',ins:'Seguro: valor (% o €)',recond:'Puesta a punto / ITV / adecuación CE (€)',cont:'Imprevistos (% s/ coste base)',sale:'Precio de venta neto en España (€)',
+n_A:'A: requiere NIF-IVA activo en VIES; el IVA se autorrepercute en España (inversión del sujeto pasivo).',n_B:'B: la fianza no altera el coste neto; eleva el pico de liquidez hasta su devolución tras la Gelangensbestätigung.',n_C:'C: el importe introducido se trata como precio final pagado; el IVA implícito no es deducible y el selector Netto/Brutto queda deshabilitado.',n_grp:'Grupaje: equipos compactos (p. ej. carretillas) sin camión dedicado.',n_ftl:'Camión completo: carga dedicada estándar (lona o plataforma).',n_tief:'Góndola/Tieflader: cargas altas o pesadas (CNC, grúas, obra pública); puede requerir transporte especial con autorización.',
+r:'Resultados',date:'Fecha',as:'Valor del activo (base de coste)',lc:'Coste total puesto en España',pk:'Pico de liquidez requerido',kd:'de ello, fianza MwSt. reembolsable',be:'Precio de equilibrio (neto)',m:'Margen bruto real',mp:'Margen sobre venta',roi:'ROI s/ capital inmovilizado',st:'Estructura de costes',b1:'Activo',b2:'Logística',b3:'Verificación/Documentación',b4:'Acondicionamiento/Imprevistos',sen:'Sensibilidad del margen',sr:'Compra',sc:'Logíst./impr.',senn:'Filas: precio de compra −5 / 0 / +5 %. Columnas: carga, transporte, seguro e imprevistos +0 / +15 / +30 %.',par:'Parámetros',disc:'Simulación orientativa. Los parámetros fiscales y logísticos no constituyen asesoramiento legal ni tributario y deben validarse con una gestoría fiscal.',errMsg:'Hay valores fuera de rango (negativos o porcentajes > 100 %). Los campos marcados en rojo se calculan como 0 hasta corregirlos.',reset:'Restablecer',pdf:'Exportar resumen PDF (A4)',ps:'Escenario de ejemplo (datos sintéticos)',p0:'Ejemplo: carretilla eléctrica de ocasión (tipo Linde E25)',p1:'Ejemplo: centro CNC 5 ejes (alerta de margen negativo + Kaution)',p2:'Ejemplo: cabeza tractora de ocasión (tipo MAN/Actros)'},
+en:{t:'DE→ES Industrial Import · Landed Cost & Margin Calculator',s1:'Asset and VAT regime',s2:'Operating costs in Germany',s3:'Logistics and destination',s4:'Commercial target',price:'Price in Germany (€)',pmode:'Price entered as',o_netto:'Netto (excl. MwSt.)',o_brutto:'Brutto (incl. 19 % MwSt.)',na_p25:'N/A (§25a UStG)',regime:'VAT regime',o_A:'A · Exempt intra-EU supply (reverse charge, VAT ID/VIES)',o_B:'B · Refundable 19 % MwSt. deposit (Kaution)',o_C:'C · Margin scheme §25a UStG',verif:'Technical/document check (€)',insp:'UVV/TÜV/independent survey (€)',load:'Loading/crane at origin (€)',ttype:'Transport type (reference)',o_grp:'Groupage',o_ftl:'Full truckload',o_tief:'Lowbed / Tieflader',trans:'Transport DE→ES (€)',insm:'Transport insurance',o_pct:'% of asset value',o_fix:'Fixed amount (€)',ins:'Insurance: value (% or €)',recond:'Refurbishment / ITV / CE conformity (€)',cont:'Contingency (% of base cost)',sale:'Net sale price in Spain (€)',
+n_A:'A: requires an active VAT ID in VIES; VAT is self-assessed in Spain (reverse charge).',n_B:'B: the deposit does not change net cost; it raises peak liquidity until refunded after the Gelangensbestätigung.',n_C:'C: the amount entered is treated as the final price paid; embedded VAT is not deductible and the Netto/Brutto selector is disabled.',n_grp:'Groupage: compact equipment (e.g. forklifts) without a dedicated truck.',n_ftl:'Full truckload: standard dedicated load (curtainsider or flatbed).',n_tief:'Lowbed/Tieflader: tall or heavy loads (CNC, cranes, construction); may require abnormal-load permits.',
+r:'Results',date:'Date',as:'Asset value (cost basis)',lc:'Total landed cost in Spain',pk:'Peak liquidity required',kd:'of which refundable MwSt. deposit',be:'Break-even price (net)',m:'Real gross margin',mp:'Margin on sales',roi:'ROI on capital employed',st:'Cost structure',b1:'Asset',b2:'Logistics',b3:'Inspection/Documentation',b4:'Refurbishment/Contingency',sen:'Margin sensitivity',sr:'Purchase',sc:'Logist./cont.',senn:'Rows: purchase price −5 / 0 / +5 %. Columns: loading, transport, insurance and contingency +0 / +15 / +30 %.',par:'Parameters',disc:'Indicative simulation. Tax and logistics parameters are not legal or tax advice and must be validated with a tax advisor.',errMsg:'Some inputs are out of range (negative values or percentages > 100%). Highlighted fields default to 0 until corrected.',reset:'Reset',pdf:'Export PDF summary (A4)',ps:'Example scenario (synthetic data)',p0:'Example: used electric forklift (Linde E25 type)',p1:'Example: used 5-axis CNC centre (negative margin + Kaution alert)',p2:'Example: used heavy tractor unit (MAN/Actros type)'}
+};
+const D={price:16500,pmode:'netto',regime:'A',verif:250,insp:450,load:200,ttype:'grp',trans:1350,insm:'pct',ins:0.6,recond:900,cont:5,sale:23900};
+const PR=[
+  D,
+  {...D,price:48000,regime:'B',verif:400,insp:1200,load:1800,ttype:'tief',trans:3800,ins:0.8,recond:3500,cont:8,sale:62000},
+  {...D,price:38000,verif:300,insp:600,load:0,ttype:'tief',trans:2200,insm:'fix',ins:180,recond:2400,cont:6,sale:50500}
+];
+const F=[[['price','n'],['pmode','s',['netto','brutto']],['regime','s',['A','B','C']]],[['verif','n'],['insp','n'],['load','n']],[['ttype','s',['grp','ftl','tief']],['trans','n'],['insm','s',['pct','fix']],['ins','n'],['recond','n'],['cont','n']],[['sale','n']]];
+
+/* Industrial Landed Cost Calculator — revisión 2
+ * Convenciones:
+ * - Importes internos en céntimos.
+ * - Redondeo de cada concepto monetario al céntimo.
+ * - Porcentajes de entrada: hasta 4 decimales.
+ * - Sin separadores de miles en las entradas.
+ * - Los valores inválidos bloquean los resultados.
+ * - El desembolso simultáneo es una estimación, no un flujo de caja temporal.
+ */
+Object.assign(L.es, {
+  t: 'DE → ES · Coste de adquisición y resultado estimado',
+  o_A: 'A · Compra intracomunitaria: condiciones fiscales por validar',
+  o_B: 'B · Compra con fianza reembolsable del vendedor',
+  o_C: 'C · Precio final bajo régimen de margen alemán',
+  o_brutto: 'Brutto: incluye el tipo alemán configurado',
+  n_A:
+    'A: verificar factura, NIF-IVA, transporte y tratamiento de la adquisición ' +
+    'intracomunitaria. El modelo no calcula la liquidación del IVA español.',
+  n_B:
+    'B: la fianza se modela como recuperable y no como coste. Su importe, ' +
+    'condiciones y plazo de devolución deben pactarse y verificarse.',
+  n_C:
+    'C: el precio se considera importe final de compra, sin separar IVA deducible. ' +
+    'El IVA de la reventa en España no se calcula: introduce un ingreso de venta ' +
+    'económicamente comparable y valida el régimen con tu asesor.',
+  pk: 'Desembolso simultáneo estimado',
+  kd: 'Fianza recuperable incluida',
+  be: 'Venta de equilibrio del modelo',
+  m: 'Resultado estimado antes de gastos no incluidos',
+  mp: 'Resultado sobre ingreso de venta',
+  roi: 'Retorno simple sobre desembolso estimado',
+  senn:
+    'Filas: compra −5 / 0 / +5 %. Columnas: carga, transporte y seguro ' +
+    '+0 / +15 / +30 %. Los imprevistos se recalculan sobre la nueva base; ' +
+    'su porcentaje no cambia.',
+  disc:
+    'Estimación, no asesoramiento fiscal ni técnico. Los costes auxiliares deben ' +
+    'introducirse sin IVA recuperable e incluyendo el IVA no recuperable. No se ' +
+    'modelan calendario de cobros/pagos, financiación, gastos generales, comisiones, ' +
+    'impuestos sobre beneficios ni IVA de reventa. El tipo alemán y la fianza ' +
+    'son supuestos editables, no una determinación fiscal.',
+  errMsg:
+    'Corrige los campos indicados. No se calculan resultados con datos inválidos.',
+  pdf: 'Imprimir / Guardar PDF (A4)'
+});
+
+Object.assign(L.en, {
+  t: 'DE → ES · Acquisition cost and estimated result',
+  o_A: 'A · Intra-EU purchase: tax conditions to be verified',
+  o_B: 'B · Purchase with refundable seller deposit',
+  o_C: 'C · Final purchase price under German margin scheme',
+  o_brutto: 'Brutto: includes the configured German rate',
+  n_A:
+    'A: verify the invoice, VAT ID, transport evidence and intra-EU acquisition ' +
+    'treatment. This model does not calculate Spanish VAT settlement.',
+  n_B:
+    'B: the deposit is assumed recoverable and is not a cost. Its amount, refund ' +
+    'conditions and timing must be agreed and verified.',
+  n_C:
+    'C: the purchase amount is treated as the final price, without extracting ' +
+    'deductible VAT. Spanish resale VAT is not calculated: enter economically ' +
+    'comparable sale proceeds and verify the scheme with your advisor.',
+  pk: 'Estimated simultaneous cash outlay',
+  kd: 'Recoverable deposit included',
+  be: 'Model break-even sale proceeds',
+  m: 'Estimated result before excluded expenses',
+  mp: 'Result as a percentage of sale proceeds',
+  roi: 'Simple return on estimated cash outlay',
+  senn:
+    'Rows: purchase −5 / 0 / +5%. Columns: loading, transport and insurance ' +
+    '+0 / +15 / +30%. Contingency is recalculated on the new base; ' +
+    'its percentage stays unchanged.',
+  disc:
+    'Estimate, not tax or technical advice. Ancillary costs must exclude ' +
+    'recoverable VAT and include non-recoverable VAT. Payment timing, financing, ' +
+    'overheads, commissions, profit taxes and resale VAT are not modelled. ' +
+    'The German rate and deposit are editable assumptions, not a tax determination.',
+  errMsg:
+    'Correct the listed fields. Results are not calculated from invalid inputs.',
+  pdf: 'Print / Save PDF (A4)'
+});
+
+/* Añadimos supuestos editables sin alterar tus campos originales. */
+const EXTRA_FIELDS = [
+  ['vatRate', 'n'],
+  ['depositRate', 'n']
+];
+
+Object.assign(L.es, {
+  vatRate: 'Tipo alemán usado para convertir Brutto (%)',
+  depositRate: 'Fianza sobre valor neto del activo (%)'
+});
+
+Object.assign(L.en, {
+  vatRate: 'German rate used for Brutto conversion (%)',
+  depositRate: 'Deposit as a percentage of net asset value (%)'
+});
+
+const DEFAULTS = {
+  ...D,
+  vatRate: 19,
+  depositRate: 19
+};
+
+const GROUPS = F.map(group => group.map(field => [...field]));
+GROUPS[0].push(...EXTRA_FIELDS);
+
+const FIELDS = GROUPS.flat();
+const OPTIONS = Object.create(null);
+for (const [key, type, options] of FIELDS) {
+  if (type === 's') OPTIONS[key] = options;
+}
+
+const KEY = 'deEsLandedCost.v2';
+const OLD_KEY = 'deEsLandedCost.v1';
+const MAX_MONEY = 1_000_000_000;
+const $ = id => document.getElementById(id);
+
+let lang = 'es';
+let S = createState(DEFAULTS);
+let selectedPreset = '';
+let saveTimer;
+let dirty = false;
+let storageFailed = false;
+let transientMessage = '';
+const formatters = Object.create(null);
+
+function createState(source) {
+  const state = Object.create(null);
+  for (const [key, type] of FIELDS) {
+    const value = source?.[key] ?? DEFAULTS[key];
+    if (type === 's') {
+      state[key] = OPTIONS[key].includes(value) ? value : DEFAULTS[key];
+    } else {
+      state[key] =
+        typeof value === 'number' && Number.isFinite(value)
+          ? String(value)
+          : typeof value === 'string' && value.length <= 40
+            ? value
+            : String(DEFAULTS[key]);
+    }
+  }
+  return state;
+}
+
+function loadState() {
+  try {
+    const stored = localStorage.getItem(KEY);
+    if (stored) {
+      const data = JSON.parse(stored);
+      if (
+        data &&
+        data.version === 2 &&
+        data.state &&
+        typeof data.state === 'object' &&
+        !Array.isArray(data.state)
+      ) {
+        S = createState(data.state);
+        lang = data.lang === 'en' ? 'en' : 'es';
+        return;
+      }
+    }
+    /* Migración no destructiva del proyecto original. */
+    const previous = localStorage.getItem(OLD_KEY);
+    if (previous) {
+      const data = JSON.parse(previous);
+      if (data?.s && typeof data.s === 'object' && !Array.isArray(data.s)) {
+        S = createState({ ...DEFAULTS, ...data.s });
+        lang = data.l === 'en' ? 'en' : 'es';
+      }
+    }
+  } catch (error) {
+    storageFailed = true;
+    console.warn('No se pudo leer el almacenamiento local.', error);
+  }
+}
+
+function persist() {
+  clearTimeout(saveTimer);
+  if (!dirty) return;
+  try {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        version: 2,
+        lang,
+        state: S
+      })
+    );
+    dirty = false;
+    storageFailed = false;
+  } catch (error) {
+    storageFailed = true;
+    console.warn('No se pudo guardar el estado.', error);
+  }
+  updateStorageNotice();
+}
+
+function scheduleSave() {
+  dirty = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 300);
+}
+
+function isPercent(key, state = S) {
+  return (
+    key === 'cont' ||
+    key === 'vatRate' ||
+    key === 'depositRate' ||
+    (key === 'ins' && state.insm === 'pct')
+  );
+}
+
+/* Acepta 1234.56 o 1234,56.
+ * Rechaza exponentes, separadores de miles, texto y negativos.
+ */
+function parseNumber(raw, percent) {
+  const text = String(raw ?? '').trim();
+  const decimals = percent ? 4 : 2;
+  const pattern = new RegExp(`^\\d+(?:[.,]\\d{1,${decimals}})?$`);
+  if (!pattern.test(text)) return null;
+  const number = Number(text.replace(',', '.'));
+  const maximum = percent ? 100 : MAX_MONEY;
+  return Number.isFinite(number) && number >= 0 && number <= maximum
+    ? number
+    : null;
+}
+
+function validate(state = S) {
+  const values = Object.create(null);
+  const errors = [];
+  for (const [key, type] of FIELDS) {
+    if (type === 's') {
+      if (!OPTIONS[key].includes(state[key])) {
+        errors.push(key);
+      } else {
+        values[key] = state[key];
+      }
+      continue;
+    }
+    const value = parseNumber(state[key], isPercent(key, state));
+    if (value === null) {
+      errors.push(key);
+    } else {
+      values[key] = value;
+    }
+  }
+  return { values, errors };
+}
+
+function cents(amount) {
+  return Math.round(amount * 100);
+}
+
+/* División entera con redondeo al céntimo.
+ * Solo se utiliza con cantidades no negativas.
+ */
+function roundedRatio(amount, numerator, denominator) {
+  const a = BigInt(amount);
+  const n = BigInt(numerator);
+  const d = BigInt(denominator);
+  if (d <= 0n) throw new RangeError('Denominador inválido.');
+  const result = (a * n + d / 2n) / d;
+  if (result > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError('Importe fuera del rango seguro.');
+  }
+  return Number(result);
+}
+
+function rateUnits(value) {
+  return Math.round(value * 10_000);
+}
+
+function applyRate(amount, percentage) {
+  return roundedRatio(amount, rateUnits(percentage), 1_000_000);
+}
+
+function calculate(v, purchaseChange = 0, logisticsChange = 0) {
+  const enteredPrice = cents(v.price);
+  const baseAsset =
+    v.regime === 'C' || v.pmode === 'netto'
+      ? enteredPrice
+      : roundedRatio(
+          enteredPrice,
+          1_000_000,
+          1_000_000 + rateUnits(v.vatRate)
+        );
+  const asset = roundedRatio(baseAsset, 100 + purchaseChange, 100);
+  const insurance =
+    v.insm === 'pct'
+      ? applyRate(asset, v.ins)
+      : cents(v.ins);
+  const verification = cents(v.verif) + cents(v.insp);
+  const originalLogistics = cents(v.load) + cents(v.trans) + insurance;
+  const logistics = roundedRatio(
+    originalLogistics,
+    100 + logisticsChange,
+    100
+  );
+  const refurbishment = cents(v.recond);
+  const baseCost = asset + verification + logistics + refurbishment;
+  const contingency = applyRate(baseCost, v.cont);
+  const landedCost = baseCost + contingency;
+  const deposit =
+    v.regime === 'B' ? applyRate(asset, v.depositRate) : 0;
+  const cashOutlay = landedCost + deposit;
+  const sale = cents(v.sale);
+  const result = sale - landedCost;
+  return {
+    baseAsset,
+    asset,
+    insurance,
+    verification,
+    logistics,
+    refurbishment,
+    contingency,
+    landedCost,
+    deposit,
+    cashOutlay,
+    sale,
+    result,
+    marginPercent: sale > 0 ? result / sale * 100 : null,
+    simpleReturn: cashOutlay > 0 ? result / cashOutlay * 100 : null
+  };
+}
+
+function formatter(kind) {
+  const key = `${lang}:${kind}`;
+  if (!formatters[key]) {
+    formatters[key] = new Intl.NumberFormat(
+      lang === 'es' ? 'es-ES' : 'en-IE',
+      kind === 'money'
+        ? { style: 'currency', currency: 'EUR' }
+        : { minimumFractionDigits: 1, maximumFractionDigits: 1 }
+    );
+  }
+  return formatters[key];
+}
+
+function euro(amountInCents) {
+  return formatter('money').format(amountInCents / 100);
+}
+
+function percent(value) {
+  return value === null || !Number.isFinite(value)
+    ? '—'
+    : `${formatter('percent').format(value)} %`;
+}
+
+function resultClass(result, margin) {
+  if (result < 0) return 'ko';
+  if (margin === null) return '';
+  return margin < 10 ? 'wa' : 'ok';
+}
+
+function setText(id, text) {
+  $(id).textContent = text;
+}
+
+function makeKV(label, value) {
+  const row = document.createElement('div');
+  row.className = 'kv';
+  const name = document.createElement('span');
+  name.textContent = label;
+  const output = document.createElement('b');
+  output.textContent = value;
+  row.append(name, output);
+  return row;
+}
+
+function renderParameters(values, invalid) {
+  const fragment = document.createDocumentFragment();
+  const t = L[lang];
+  for (const [key, type] of FIELDS) {
+    let text = '—';
+    if (!invalid.has(key)) {
+      if (key === 'pmode' && values.regime === 'C') {
+        text = t.na_p25;
+      } else if (type === 's') {
+        text = t[`o_${values[key]}`];
+      } else if (isPercent(key)) {
+        text = percent(values[key]);
+      } else {
+        text = euro(cents(values[key]));
+      }
+    }
+    fragment.append(makeKV(t[key], text));
+  }
+  $('params').replaceChildren(fragment);
+}
+
+function renderBars(result) {
+  const t = L[lang];
+  const parts = [
+    [t.b1, result.asset],
+    [t.b2, result.logistics],
+    [t.b3, result.verification],
+    [t.b4, result.refurbishment + result.contingency]
+  ];
+  const fragment = document.createDocumentFragment();
+  for (const [name, amount] of parts) {
+    const ratio =
+      result.landedCost > 0 ? amount / result.landedCost * 100 : 0;
+    const row = document.createElement('div');
+    row.className = 'bar';
+    const label = document.createElement('span');
+    label.textContent = name;
+    const track = document.createElement('em');
+    track.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('i');
+    fill.style.width = `${Math.max(0, Math.min(100, ratio))}%`;
+    track.append(fill);
+    const value = document.createElement('s');
+    value.textContent = percent(ratio);
+    value.title = euro(amount);
+    row.append(label, track, value);
+    fragment.append(row);
+  }
+  $('bars').replaceChildren(fragment);
+}
+
+function renderSensitivity(values) {
+  const t = L[lang];
+  const table = $('sen');
+  const caption = document.createElement('caption');
+  caption.className = 'sr-only';
+  caption.textContent = t.sen;
+  const head = document.createElement('thead');
+  const header = document.createElement('tr');
+  const first = document.createElement('th');
+  first.scope = 'col';
+  first.textContent = `${t.sr} ↓ / ${t.sc} →`;
+  header.append(first);
+  for (const change of [0, 15, 30]) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = `+${change} %`;
+    header.append(th);
+  }
+  head.append(header);
+  const body = document.createElement('tbody');
+  for (const purchase of [-5, 0, 5]) {
+    const row = document.createElement('tr');
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = `${purchase > 0 ? '+' : ''}${purchase} %`;
+    row.append(label);
+    for (const logistics of [0, 15, 30]) {
+      const result = calculate(values, purchase, logistics);
+      const cell = document.createElement('td');
+      cell.className = resultClass(result.result, result.marginPercent);
+      cell.append(
+        document.createTextNode(euro(result.result)),
+        document.createElement('br'),
+        document.createTextNode(percent(result.marginPercent))
+      );
+      row.append(cell);
+    }
+    body.append(row);
+  }
+  table.replaceChildren(caption, head, body);
+}
+
+function updateStorageNotice() {
+  const notice = $('storageNotice');
+  if (!notice) return;
+  notice.textContent = storageFailed
+    ? lang === 'es'
+      ? 'No se ha podido guardar en este navegador. Mantén la página abierta o imprime el resumen.'
+      : 'This browser could not save the data. Keep the page open or print the summary.'
+    : '';
+}
+
+function render() {
+  const { values, errors } = validate();
+  const invalid = new Set(errors);
+  const t = L[lang];
+  for (const [key, type] of FIELDS) {
+    if (type !== 'n') continue;
+    const bad = invalid.has(key);
+    const input = $(key);
+    input.classList.toggle('bad', bad);
+    input.setAttribute('aria-invalid', String(bad));
+    if (bad) {
+      input.setAttribute('aria-describedby', 'errBox');
+    } else {
+      input.removeAttribute('aria-describedby');
+    }
+  }
+  $('pmode').disabled = S.regime === 'C';
+  $('depositRate').disabled = S.regime !== 'B';
+  $('vatRate').disabled = S.regime === 'C' || S.pmode !== 'brutto';
+  const messages = [];
+  if (errors.length) {
+    messages.push(`${t.errMsg} ${errors.map(key => t[key]).join('; ')}.`);
+  }
+  if (transientMessage) messages.push(transientMessage);
+  $('errBox').textContent = messages.join(' ');
+  $('errBox').style.display = messages.length ? 'block' : 'none';
+  $('pdf').disabled = errors.length > 0;
+  setText(
+    'o_date',
+    new Date().toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB')
+  );
+  renderParameters(values, invalid);
+  updateStorageNotice();
+  if (errors.length) {
+    for (const id of [
+      'o_a', 'o_lc', 'o_pk', 'o_k', 'o_be', 'o_m', 'o_mp', 'o_roi'
+    ]) {
+      setText(id, '—');
+    }
+    $('o_m').className = '';
+    $('o_mp').className = '';
+    $('kr').style.display = 'none';
+    $('bars').replaceChildren();
+    $('sen').replaceChildren();
+    setText('n0', t[`n_${S.regime}`]);
+    setText('n2', t[`n_${S.ttype}`]);
+    return;
+  }
+  const result = calculate(values);
+  setText('o_a', euro(result.asset));
+  setText('o_lc', euro(result.landedCost));
+  setText('o_pk', euro(result.cashOutlay));
+  setText('o_k', euro(result.deposit));
+  setText('o_be', euro(result.landedCost));
+  setText('o_m', euro(result.result));
+  setText('o_mp', percent(result.marginPercent));
+  setText('o_roi', percent(result.simpleReturn));
+  $('kr').style.display = result.deposit > 0 ? '' : 'none';
+  $('o_m').className = resultClass(
+    result.result,
+    result.marginPercent
+  );
+  $('o_mp').className = resultClass(
+    result.result,
+    result.marginPercent
+  );
+  const netNote =
+    values.pmode === 'brutto' && values.regime !== 'C'
+      ? ` Netto = ${euro(result.baseAsset)}.`
+      : '';
+  setText('n0', t[`n_${values.regime}`] + netNote);
+  setText('n2', t[`n_${values.ttype}`]);
+  renderBars(result);
+  renderSensitivity(values);
+}
+
+function build() {
+  const t = L[lang];
+  document.documentElement.lang = lang;
+  document.title = t.t;
+  $('lang').value = lang;
+  document.querySelectorAll('[data-i]').forEach(element => {
+    element.textContent = t[element.dataset.i];
+  });
+  GROUPS.forEach((fields, index) => {
+    const fragment = document.createDocumentFragment();
+    for (const [key, type, options] of fields) {
+      const label = document.createElement('label');
+      label.htmlFor = key;
+      label.append(document.createTextNode(t[key]));
+      let control;
+      if (type === 's') {
+        control = document.createElement('select');
+        for (const value of options) {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = t[`o_${value}`];
+          control.append(option);
+        }
+      } else {
+        /* text + inputmode evita que el navegador descarte silenciosamente
+         * entradas decimales con coma o entradas incompletas.
+         */
+        control = document.createElement('input');
+        control.type = 'text';
+        control.inputMode = 'decimal';
+        control.autocomplete = 'off';
+        control.spellcheck = false;
+        control.maxLength = 40;
+      }
+      control.id = key;
+      control.value = S[key];
+      label.append(control);
+      fragment.append(label);
+    }
+    $(`f${index}`).replaceChildren(fragment);
+  });
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = t.ps;
+  $('preset').replaceChildren(placeholder);
+  PR.forEach((_, index) => {
+    const option = document.createElement('option');
+    option.value = String(index);
+    option.textContent = t[`p${index}`];
+    $('preset').append(option);
+  });
+  $('preset').value = selectedPreset;
+  const storageNotice = $('storageNotice');
+  if (storageNotice) storageNotice.remove();
+  const notice = document.createElement('p');
+  notice.id = 'storageNotice';
+  notice.className = 'note';
+  notice.setAttribute('role', 'status');
+  $('inp').prepend(notice);
+  $('testLogic').textContent =
+    lang === 'es' ? 'Comprobar fórmulas' : 'Check formulas';
+  render();
+}
+
+function insuranceBase(state) {
+  const price = parseNumber(state.price, false);
+  const rate = parseNumber(state.vatRate, true);
+  if (price === null || rate === null) return null;
+  const entered = cents(price);
+  return state.regime === 'C' || state.pmode === 'netto'
+    ? entered
+    : roundedRatio(
+        entered,
+        1_000_000,
+        1_000_000 + rateUnits(rate)
+      );
+}
+
+function changeInsuranceMode(nextMode) {
+  const oldMode = S.insm;
+  const oldAmount = parseNumber(S.ins, oldMode === 'pct');
+  const base = insuranceBase(S);
+  if (oldAmount === null || base === null) {
+    transientMessage =
+      lang === 'es'
+        ? 'Corrige precio, tipo y seguro antes de cambiar su modalidad.'
+        : 'Correct the price, rate and insurance before changing its mode.';
+    return false;
+  }
+  if (nextMode === 'fix') {
+    const amount = applyRate(base, oldAmount);
+    S.ins = (amount / 100).toFixed(2);
+  } else {
+    const fixed = cents(oldAmount);
+    if (base === 0 && fixed > 0) {
+      transientMessage =
+        lang === 'es'
+          ? 'Un seguro fijo positivo no puede convertirse en porcentaje de un activo de valor cero.'
+          : 'Positive fixed insurance cannot be converted to a percentage of a zero-value asset.';
+      return false;
+    }
+    const rate = base === 0 ? 0 : fixed / base * 100;
+    if (rate > 100) {
+      transientMessage =
+        lang === 'es'
+          ? 'La conversión superaría el 100 %. Conserva el seguro como importe fijo.'
+          : 'The conversion would exceed 100%. Keep the insurance as a fixed amount.';
+      return false;
+    }
+    S.ins = rate.toFixed(4);
+  }
+  S.insm = nextMode;
+  return true;
+}
+
+function updateField(event) {
+  const element = event.target;
+  const key = element.id;
+  if (!Object.hasOwn(DEFAULTS, key)) return;
+  transientMessage = '';
+  if (key === 'insm' && element.value !== S.insm) {
+    const accepted = changeInsuranceMode(element.value);
+    element.value = S.insm;
+    $('ins').value = S.ins;
+    if (!accepted) {
+      render();
+      return;
+    }
+  } else {
+    S[key] = element.value;
+  }
+  selectedPreset = '';
+  $('preset').value = '';
+  scheduleSave();
+  render();
+}
+
+$('inp').addEventListener('input', event => {
+  if (event.target.tagName === 'INPUT') updateField(event);
+});
+
+$('inp').addEventListener('change', event => {
+  if (event.target.tagName === 'SELECT') updateField(event);
+});
+
+$('lang').addEventListener('change', event => {
+  lang = event.target.value === 'en' ? 'en' : 'es';
+  transientMessage = '';
+  build();
+  scheduleSave();
+});
+
+$('preset').addEventListener('change', event => {
+  const index = Number(event.target.value);
+  if (
+    event.target.value === '' ||
+    !Number.isInteger(index) ||
+    !PR[index]
+  ) return;
+  selectedPreset = String(index);
+  S = createState({ ...DEFAULTS, ...PR[index] });
+  transientMessage = '';
+  build();
+  scheduleSave();
+});
+
+$('reset').addEventListener('click', () => {
+  const message =
+    lang === 'es'
+      ? '¿Restablecer todos los valores de la calculadora?'
+      : 'Reset all calculator values?';
+  if (!confirm(message)) return;
+  S = createState(DEFAULTS);
+  selectedPreset = '';
+  transientMessage = '';
+  build();
+  scheduleSave();
+});
+
+$('pdf').addEventListener('click', () => {
+  if (validate().errors.length) {
+    render();
+    return;
+  }
+  persist();
+  render();
+  window.print();
+});
+
+/* Comprobaciones ejecutables de la lógica; no sustituyen pruebas de interfaz. */
+function runLogicChecks() {
+  const assertions = [];
+  const check = (condition, name) => {
+    assertions.push({ name, passed: Boolean(condition) });
+  };
+  const v = {
+    ...DEFAULTS,
+    price: 1000,
+    pmode: 'netto',
+    regime: 'A',
+    verif: 0,
+    insp: 0,
+    load: 0,
+    trans: 0,
+    insm: 'fix',
+    ins: 0,
+    recond: 0,
+    cont: 0,
+    sale: 1200
+  };
+  const a = calculate(v);
+  check(a.landedCost === 100000, 'Coste neto básico');
+  check(a.result === 20000, 'Resultado básico');
+  const b = calculate({ ...v, regime: 'B' });
+  check(b.deposit === 19000, 'Fianza del 19 %');
+  check(b.landedCost === a.landedCost, 'La fianza no altera el coste');
+  const gross = calculate({ ...v, price: 1190, pmode: 'brutto' });
+  check(gross.asset === 100000, 'Conversión Brutto → Netto');
+  const margin = calculate({
+    ...v,
+    price: 1190,
+    pmode: 'brutto',
+    regime: 'C'
+  });
+  check(margin.asset === 119000, 'Margen: no se extrae IVA');
+  const zero = calculate({ ...v, price: 0, sale: 0 });
+  check(
+    zero.marginPercent === null && zero.simpleReturn === null,
+    'Divisiones entre cero'
+  );
+  check(parseNumber('-1', false) === null, 'Rechazo de negativos');
+  check(parseNumber('1e6', false) === null, 'Rechazo de exponentes');
+  check(parseNumber('12,34', false) === 12.34, 'Decimal con coma');
+  const stressed = calculate({
+    ...v,
+    trans: 100,
+    cont: 10
+  }, 0, 30);
+  check(stressed.landedCost === 124300, 'Sensibilidad y contingencia');
+  console.table(assertions);
+  const failures = assertions.filter(item => !item.passed);
+  alert(
+    failures.length
+      ? `${failures.length} comprobaciones fallidas. Consulta la consola.`
+      : lang === 'es'
+        ? `${assertions.length} comprobaciones de lógica superadas.`
+        : `${assertions.length} logic checks passed.`
+  );
+}
+
+const testButton = document.createElement('button');
+testButton.id = 'testLogic';
+testButton.type = 'button';
+testButton.addEventListener('click', runLogicChecks);
+document.querySelector('header .row').append(testButton);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') persist();
+});
+window.addEventListener('pagehide', persist);
+window.addEventListener('beforeunload', event => {
+  persist();
+  if (dirty && storageFailed) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
+window.addEventListener('beforeprint', render);
+
+loadState();
+build();
+</script>
+</body>
+</html>
